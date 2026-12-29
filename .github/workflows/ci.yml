@@ -1,0 +1,33 @@
+name: CI
+on:
+  pull_request:
+  push:
+    branches: [main]
+jobs:
+  cpp:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v5
+      - run: cmake -S . -B build && cmake --build build
+      - run: ctest --test-dir build --output-on-failure
+      - run: find client -name '*.cpp' -o -name '*.h' | xargs clang-format --dry-run --Werror
+      - run: find client -name '*.cpp' | xargs clang-tidy -p build
+  python:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.11"
+      - run: pip install ruff pytest
+      - run: ruff check . && ruff format --check .
+      - run: pytest
+  lua:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v5
+      - uses: JohnnyMorganz/stylua-action@v4
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+          version: latest
+          args: --check plugin
